@@ -6,9 +6,9 @@ An analytical project evaluating whether Zippto's post-midnight delivery service
 
 The supplied data spans 16 weeks (3 August–22 November 2026) across Bengaluru, Mumbai, Gurugram and Hyderabad. Night delivery launched on 28 September 2026. The analysis uses IST and defines night as 00:00 inclusive to 04:00 exclusive.
 
-The project will evaluate order volume, city-level net GMV, order value, on-time delivery, contribution margin, customer repeat behavior, refunds and the randomized free-delivery experiment.
+The SQL analysis evaluates order volume, city-level net GMV, order value, on-time delivery, contribution margin, customer repeat behavior, refunds and the randomized free-delivery experiment.
 
-## Current milestone: Data preparation
+## Phase 1: Data preparation
 
 Phase 1 establishes a reproducible data-cleaning and validation pipeline in Python and DuckDB.
 
@@ -30,11 +30,34 @@ Phase 1 establishes a reproducible data-cleaning and validation pipeline in Pyth
 | Raw UTC-stamped rows | 102,224 |
 | Night-enabled store-date combinations | 896 |
 
+## Phase 2: SQL business analysis
+
+All 12 requested business questions are implemented as separate, reproducible DuckDB SQL files. The analysis notebook runs the canonical queries and reconciles order totals, fixed costs, margins, raw audit counts and experiment denominators.
+
+| Key metric since launch | Night | Day |
+|---|---:|---:|
+| Delivered orders | 29,343 | 144,383 |
+| Average gross order value | ₹475.08 | ₹575.30 |
+| On-time delivery | 80.31% | 66.58% |
+| Contribution margin/order | −₹21.52 | +₹97.17 |
+| Refunded GMV rate | 2.72% | 1.81% |
+
+Night orders account for 16.89% of post-launch deliveries. The repeat-night customer rate is 85.72%. The free-delivery group recorded 0.746706 night orders per assigned user, versus 0.650129 in control, an observed lift of 14.85%.
+
+Contribution margin uses the supplied formula and separately aggregates all fixed store-night costs; it is not full accounting profit. Repeat rate and observed experiment lift do not by themselves establish long-term retention or profitable incremental growth.
+
+[Business question answer table and complete SQL](reports/business_question_answers.md)
+
 ## Repository structure
 
 ```text
 notebooks/
   01_data_cleaning.ipynb
+  02_business_analysis.ipynb
+sql/
+  q01.sql ... q12.sql
+reports/
+  business_question_answers.md
 data/
   README.md
   raw/          # local source files, not tracked
@@ -62,6 +85,8 @@ README.md
 3. Open `notebooks/01_data_cleaning.ipynb` using the environment's Python kernel. Execute cells in sequence.
 4. The notebook builds `data/processed/zippto.duckdb` and `data/processed/data_quality_audit.csv`.
 5. Confirm the final reconciliation and read-only SQL validation pass.
+6. Execute `notebooks/02_business_analysis.ipynb`. It reads the SQL files from `sql/` and runs all 12 business queries against the Phase 1 database.
+7. Verify the cross-query reconciliation and compare with the answer table.
 
 ## Analytical model
 
@@ -81,7 +106,7 @@ Separate order and store-night grains prevent fixed store costs from being dupli
 
 ## Next milestone
 
-Business-question SQL queries and financial/experiment analysis are pending. Dashboard development and the CFO report follow the completed analysis.
+Dashboard development is pending, followed by the final CFO memo and submission report.
 
 ## Development note
 
