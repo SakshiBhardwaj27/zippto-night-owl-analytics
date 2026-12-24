@@ -148,8 +148,12 @@ night_share = ratio(night_city_dates["orders"].sum() * 100, city_dates["orders"]
 scope = f"{len(selected_cities)} of {len(cities)} cities · {dates[0]:%d %b}–{dates[1]:%d %b} · {period}"
 st.caption(scope)
 
-overview, finance, customer, answers = st.tabs([
-    "Overview", "Unit economics", "Customers & service", "Verified answers"
+overview, finance, simulator, customer, answers = st.tabs([
+    "Overview",
+    "Unit economics",
+    "What-if simulator",
+    "Customers & service",
+    "Verified answers"
 ])
 
 with overview:
@@ -250,7 +254,191 @@ with finance:
                    f"{int(n['store_nights']):,} store-nights, including {int(n['zero_order_store_nights']):,} with no orders.")
     else:
         st.info("Select Night or All orders to view night-city economics and break-even sensitivity.")
+        
+with simulator:
+    st.subheader("Night delivery profitability simulator")
 
+    st.caption(
+        "Night-only analysis based on the selected cities "
+        "and date range, independent of the order-period filter."
+    )
+
+    baseline = summary(night_city_dates)
+
+    if baseline["orders"] == 0 or baseline["store_nights"] == 0:
+        st.info("Insufficient night order data for simulation.")
+
+    else:
+        base_orders = int(baseline["orders"])
+        store_nights = int(baseline["store_nights"])
+
+        base_revenue = (
+            baseline["net_revenue"] / base_orders
+        )
+
+        base_packaging = (
+            baseline["packaging_cost"] / base_orders
+        )
+
+        base_rider = (
+            baseline["rider_cost"] / base_orders
+        )
+
+        base_fixed = (
+            baseline["fixed_cost"] / store_nights
+        )
+
+        base_margin = baseline["margin"]
+
+        st.markdown("### Scenario assumptions")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            volume_change = st.slider(
+                "Change in order volume (%)",
+                min_value=-50,
+                max_value=150,
+                value=0,
+                step=5
+            )
+
+            rider_cost = st.slider(
+                "Rider cost per order (₹)",
+                min_value=20.0,
+                max_value=100.0,
+                value=float(round(base_rider, 2)),
+                step=1.0
+            )
+
+        with col2:
+            additional_fee = st.slider(
+                "Additional delivery fee per order (₹)",
+                min_value=0,
+                max_value=30,
+                value=0,
+                step=1
+            )
+
+            fixed_cost = st.slider(
+                "Fixed cost per store-night (₹)",
+                min_value=0,
+                max_value=4000,
+                value=int(round(base_fixed)),
+                step=50
+            )
+
+        projected_orders = round(
+            base_orders * (1 + volume_change / 100)
+        )
+
+        variable_margin = (
+            base_revenue
+            + additional_fee
+            - rider_cost
+            - base_packaging
+        )
+
+        projected_fixed_cost = (
+            fixed_cost * store_nights
+        )
+
+        projected_margin = (
+            variable_margin * projected_orders
+            - projected_fixed_cost
+        )
+
+        projected_margin_per_order = ratio(
+            projected_margin,
+            projected_orders
+        )
+
+        margin_improvement = (
+            projected_margin - base_margin
+        )
+
+        st.divider()
+        st.markdown("### Scenario results")
+
+        metric_row([
+            (
+                "Projected orders",
+                f"{projected_orders:,}"
+            ),
+            (
+                "Projected contribution",
+                inr(projected_margin)
+            ),
+            (
+                "Projected CM / order",
+                inr(projected_margin_per_order)
+            ),
+            (
+                "Change in contribution",
+                inr(margin_improvement)
+            )
+        ])
+
+        comparison = go.Figure(
+            go.Bar(
+                x=["Actual margin", "Projected margin"],
+                y=[base_margin, projected_margin],
+                marker_color=[
+                    NEGATIVE if base_margin < 0 else POSITIVE,
+                    NEGATIVE if projected_margin < 0 else POSITIVE
+                ],
+                text=[
+                    inr(base_margin),
+                    inr(projected_margin)
+                ],
+                textposition="auto"
+            )
+        )
+
+        comparison.add_hline(
+            y=0,
+            line_color="#94A3B8"
+        )
+
+        comparison.update_yaxes(
+            title="Total contribution margin (₹)"
+        )
+
+        chart(comparison, height=350)
+
+        if variable_margin > 0:
+            required_orders = math.ceil(
+                projected_fixed_cost / variable_margin
+            )
+
+            st.metric(
+                "Estimated break-even orders",
+                f"{required_orders:,}"
+            )
+        else:
+            st.warning(
+                "Break-even is not achievable with "
+                "non-positive variable contribution per order."
+            )
+
+        if projected_margin >= 0:
+            st.success(
+                "The selected scenario reaches non-negative "
+                "contribution margin."
+            )
+        else:
+            st.warning(
+                f"The selected scenario generates a contribution "
+                f"loss of {inr(abs(projected_margin))}."
+            )
+
+        st.caption(
+            "Sensitivity analysis, not a forecast. Average "
+            "merchandise revenue and packaging cost are held "
+            "constant. Changes in delivery fees do not "
+            "automatically model changes in customer demand. "
+            "The number of store-nights remains unchanged."
+        )
 with customer:
     st.subheader("Service quality")
     metrics = grouped(selected, "order_period")

@@ -61,6 +61,9 @@ Features:
 - Break-even sensitivity analysis.
 - Customer repeat behavior and experiment results.
 - Verified outputs for all 12 SQL business questions.
+- Interactive what-if profitability simulator for
+- evaluating changes in order volume, rider costs,
+- delivery fees and fixed store-night costs.
 
 The dashboard uses aggregate data generated from
 DuckDB, without publishing raw transaction records.
