@@ -48,23 +48,43 @@ Contribution margin uses the supplied formula and separately aggregates all fixe
 
 [Business question answer table and complete SQL](reports/business_question_answers.md)
 
+## Phase 3: Interactive Dashboard
+
+Developed a Streamlit dashboard with Plotly
+visualizations to evaluate late-night delivery
+operations and financial performance.
+
+Features:
+- Interactive city, date and order-period filters.
+- Executive KPI overview and city comparisons.
+- Contribution margin and cost breakdown.
+- Break-even sensitivity analysis.
+- Customer repeat behavior and experiment results.
+- Verified outputs for all 12 SQL business questions.
+
+The dashboard uses aggregate data generated from
+DuckDB, without publishing raw transaction records.
+
+
 ## Repository structure
 
-```text
-notebooks/
-  01_data_cleaning.ipynb
-  02_business_analysis.ipynb
-sql/
-  q01.sql ... q12.sql
-reports/
-  business_question_answers.md
-data/
-  README.md
-  raw/          # local source files, not tracked
-  processed/    # generated database and audit CSV, not tracked
-requirements.txt
-.gitignore
-README.md
+```
+Zippto_Night_Owl_Analytics/
+├── data/
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb
+│   └── 02_business_analysis.ipynb
+├── sql/
+│   ├── q01.sql
+│   ├── ...
+│   └── q12.sql
+├── reports/
+├── dashboard/
+│   ├── app.py
+│   └── export_dashboard_data.py
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
 ## Reproduction
@@ -87,6 +107,8 @@ README.md
 5. Confirm the final reconciliation and read-only SQL validation pass.
 6. Execute `notebooks/02_business_analysis.ipynb`. It reads the SQL files from `sql/` and runs all 12 business queries against the Phase 1 database.
 7. Verify the cross-query reconciliation and compare with the answer table.
+8. python dashboard/export_dashboard_data.py
+9. python -m streamlit run dashboard/app.py
 
 ## Analytical model
 
@@ -106,7 +128,7 @@ Separate order and store-night grains prevent fixed store costs from being dupli
 
 ## Next milestone
 
-Dashboard development is pending, followed by the final CFO memo and submission report.
+final CFO memo and submission report.
 
 ## Development note
 
